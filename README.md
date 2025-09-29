@@ -71,7 +71,14 @@ node index.js migrate --settings-only --yes
 
 ```bash
 # VSIXファイルから直接インストール
+# Cursorに互換性がない拡張機能をインストールした場合は失敗します。
 node index.js install-vsix path/to/extension.vsix
+
+# 指定した拡張機能をVSIX経由でインストール
+node index.js install-extension <拡張機能のidもしくはurl> 
+# 例
+npm run install-extension "ms-python.autopep8"
+npm run install-extension "https://marketplace.visualstudio.com/items?itemName=ms-python.python"
 
 # 前回失敗した拡張機能をVSIX経由でリトライ
 npm run retry
