@@ -9,7 +9,7 @@ A comprehensive tool to automate complete migration from VS Code to Cursor, incl
 - 📊 **Installation Status Check**: Verify VS Code and Cursor installation status
 - 🎯 **Selective Migration**: Migrate only extensions or only settings
 - 📦 **VSIX Support**: Auto-install extensions unavailable in marketplace via VSIX files
-- � **Auto Fallback**: Automatically retry with VSIX when marketplace installation fails
+- 🔄 **Auto Fallback**: Automatically retry with VSIX when marketplace installation fails
 - 🔍 **Detailed Logging**: Comprehensive progress reporting and debugging
 
 ## 📦 Installation
