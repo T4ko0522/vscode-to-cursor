@@ -1,0 +1,49 @@
+{
+  "name": "vscode-to-cursor",
+  "version": "1.0.0",
+  "description": "VS CodeからCursorへの完全移行ツール - 拡張機能、設定、VSIXサポート付き",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js",
+    "migrate": "node index.js migrate --yes",
+    "migrate:interactive": "node index.js migrate",
+    "migrate:vsix": "node index.js migrate --vsix-fallback --yes",
+    "migrate:extensions": "node index.js migrate --extensions-only --yes",
+    "migrate:settings": "node index.js migrate --settings-only --yes",
+    "status": "node index.js status",
+    "retry": "node index.js retry-failed",
+    "install-vsix": "node index.js install-vsix",
+    "help": "node index.js --help",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "vscode",
+    "cursor",
+    "migration",
+    "extensions",
+    "settings",
+    "vsix",
+    "developer-tools",
+    "automation"
+  ],
+  "author": "T4ko0522",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/T4ko0522/vscode-to-cursor.git"
+  },
+  "homepage": "https://github.com/T4ko0522/vscode-to-cursor#readme",
+  "bugs": {
+    "url": "https://github.com/T4ko0522/vscode-to-cursor/issues"
+  },
+  "dependencies": {
+    "commander": "^11.0.0",
+    "chalk": "^5.3.0",
+    "ora": "^7.0.1",
+    "inquirer": "^9.2.0"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  }
+}
