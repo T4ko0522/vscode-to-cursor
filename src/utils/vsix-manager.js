@@ -92,7 +92,11 @@ export class VSIXManager {
    */
   async installFromVSIX(vsixPath) {
     try {
-      const fullCommand = `${this.cursorCommand} --install-extension "${vsixPath}"`;
+      // コマンドのクォート処理を適切に行う
+      const command = this.cursorCommand.includes(' ') && !this.cursorCommand.startsWith('"') 
+        ? `"${this.cursorCommand}"` 
+        : this.cursorCommand;
+      const fullCommand = `${command} --install-extension "${vsixPath}"`;
       
       execSync(fullCommand, { 
         stdio: 'pipe',
@@ -114,6 +118,11 @@ export class VSIXManager {
       
       // VSIXからインストール
       await this.installFromVSIX(vsixPath);
+      
+      // インストール成功を確認
+      if (!(await this.verifyInstallation(extensionId))) {
+        throw new Error('インストール後の確認で拡張機能が見つかりませんでした（互換性の問題の可能性があります）');
+      }
       
       // インストール後にVSIXファイルを削除
       try {
@@ -158,6 +167,83 @@ export class VSIXManager {
       }
     } catch (error) {
       // クリーンアップエラーは無視
+    }
+  }
+
+  /**
+   * Marketplace URLから直接拡張機能をインストール
+   */
+  async installExtensionFromUrl(extensionId, marketplaceUrl) {
+    try {
+      logger.info(`🔗 Marketplace URLから ${extensionId} をインストール中...`);
+      
+      // 通常の方法でインストールを試行
+      try {
+        await this.installExtensionViaVSIX(extensionId);
+        
+        // インストール成功を確認
+        if (await this.verifyInstallation(extensionId)) {
+          logger.success(`✅ ${extensionId} をインストールしました`);
+          return { success: true, method: 'vsix' };
+        } else {
+          throw new Error('インストール後の確認で拡張機能が見つかりませんでした');
+        }
+      } catch (error) {
+        logger.warn(`VSIX方式でのインストールに失敗しました: ${error.message}`);
+        
+        // 直接コマンドでインストールを試行
+        try {
+          // コマンドのクォート処理を適切に行う
+          const command = this.cursorCommand.includes(' ') && !this.cursorCommand.startsWith('"') 
+            ? `"${this.cursorCommand}"` 
+            : this.cursorCommand;
+          execSync(`${command} --install-extension ${extensionId}`, { 
+            stdio: 'pipe',
+            timeout: 30000
+          });
+          
+          // インストール成功を確認
+          if (await this.verifyInstallation(extensionId)) {
+            logger.success(`✅ ${extensionId} をインストールしました（直接方式）`);
+            return { success: true, method: 'direct' };
+          } else {
+            throw new Error('直接インストール後の確認で拡張機能が見つかりませんでした');
+          }
+        } catch (directError) {
+          logger.error(`直接インストールも失敗: ${directError.message}`);
+          return { 
+            success: false, 
+            error: `両方の方式でインストールに失敗: VSIX: ${error.message}, Direct: ${directError.message}` 
+          };
+        }
+      }
+    } catch (error) {
+      logger.error(`URL経由インストール失敗 (${extensionId}): ${error.message}`);
+      return { success: false, error: error.message };
+    }
+  }
+
+  /**
+   * 拡張機能がCursorに正しくインストールされているかを確認
+   */
+  async verifyInstallation(extensionId) {
+    try {
+      // コマンドのクォート処理を適切に行う
+      const command = this.cursorCommand.includes(' ') && !this.cursorCommand.startsWith('"') 
+        ? `"${this.cursorCommand}"` 
+        : this.cursorCommand;
+        
+      const result = execSync(`${command} --list-extensions`, {
+        stdio: 'pipe',
+        encoding: 'utf8',
+        timeout: 10000
+      });
+      
+      const installedExtensions = result.split('\n').map(line => line.trim().toLowerCase());
+      return installedExtensions.includes(extensionId.toLowerCase());
+    } catch (error) {
+      logger.warn(`インストール確認に失敗: ${error.message}`);
+      return false;
     }
   }
 

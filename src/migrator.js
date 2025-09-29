@@ -480,6 +480,171 @@ class VSCodeToCursorMigrator {
       retryFailed.forEach(ext => console.log(chalk.gray(`  - ${ext}`)));
     }
   }
+
+  /**
+   * 指定した拡張機能をVSIX経由でCursorにインストール
+   */
+  async installSpecificExtensions(extensions, options = {}) {
+    if (!this.vsixManager) {
+      this.vsixManager = new VSIXManager(this.cursorCommand);
+    }
+
+    await this.checkInstallations();
+
+    // 拡張機能IDとURLを解析
+    const parsedExtensions = await this.parseExtensionInputs(extensions);
+
+    // 現在のCursor拡張機能を取得（強制インストールでない場合）
+    let currentExtensions = [];
+    if (!options.force) {
+      currentExtensions = await this.getCursorExtensions();
+    }
+
+    console.log(chalk.blue(`\n📦 ${parsedExtensions.length}個の拡張機能をVSIX経由でインストールします:`));
+    parsedExtensions.forEach(ext => {
+      if (ext.type === 'url') {
+        console.log(chalk.gray(`  - ${ext.id} (${chalk.blue('URL経由')})`));
+      } else {
+        console.log(chalk.gray(`  - ${ext.id}`));
+      }
+    });
+
+    const spinner = ora('VSIX経由でインストール中...').start();
+    const installed = [];
+    const skipped = [];
+    const failed = [];
+
+    for (const extension of parsedExtensions) {
+      try {
+        // 既にインストールされているかチェック（強制インストールでない場合）
+        if (!options.force && currentExtensions.includes(extension.id)) {
+          skipped.push(extension.id);
+          spinner.text = `スキップ (既存): ${extension.id}`;
+          continue;
+        }
+
+        spinner.text = `VSIX経由でインストール中: ${extension.id}...`;
+        
+        let success = false;
+        if (extension.type === 'url') {
+          // URL経由でのインストール
+          const result = await this.vsixManager.installExtensionFromUrl(extension.id, extension.url);
+          success = result.success;
+          if (!success && result.error) {
+            logger.error(`インストール失敗 (${extension.id}): ${result.error}`);
+          }
+        } else {
+          // 通常の拡張機能ID経由でのインストール
+          success = await this.vsixManager.installExtensionViaVSIX(extension.id);
+        }
+
+        if (success) {
+          installed.push(extension.id);
+          logger.success(`✅ インストール成功: ${extension.id}`);
+        } else {
+          failed.push(extension.id);
+          logger.warn(`❌ インストール失敗: ${extension.id}`);
+        }
+      } catch (error) {
+        failed.push(extension.id);
+        logger.warn(`インストール失敗 (${extension.id}): ${error.message}`);
+      }
+    }
+
+    spinner.succeed('指定拡張機能のインストール処理が完了しました');
+
+    // 結果表示
+    console.log(chalk.green(`\n✅ インストール成功: ${installed.length}個`));
+    if (skipped.length > 0) {
+      console.log(chalk.yellow(`⏭️  スキップ (既存): ${skipped.length}個`));
+    }
+    
+    if (failed.length > 0) {
+      console.log(chalk.red(`❌ インストール失敗: ${failed.length}個`));
+      console.log(chalk.gray('失敗した拡張機能:'));
+      failed.forEach(ext => console.log(chalk.gray(`  - ${ext}`)));
+    }
+
+    if (installed.length > 0) {
+      console.log(chalk.blue('\n💡 Cursorを再起動して変更を反映してください。'));
+    }
+  }
+
+  /**
+   * 拡張機能の入力値（ID/URL）を解析
+   */
+  async parseExtensionInputs(inputs) {
+    const results = [];
+
+    for (const input of inputs) {
+      if (this.isMarketplaceUrl(input)) {
+        // Marketplace URLの場合
+        const extensionId = this.extractExtensionIdFromUrl(input);
+        if (extensionId) {
+          results.push({
+            type: 'url',
+            id: extensionId,
+            url: input,
+            originalInput: input
+          });
+        } else {
+          logger.warn(`無効なMarketplace URL: ${input}`);
+          results.push({
+            type: 'invalid',
+            id: input,
+            originalInput: input
+          });
+        }
+      } else {
+        // 通常の拡張機能IDの場合
+        results.push({
+          type: 'id',
+          id: input,
+          originalInput: input
+        });
+      }
+    }
+
+    return results;
+  }
+
+  /**
+   * Marketplace URLかどうかを判定
+   */
+  isMarketplaceUrl(input) {
+    const marketplacePatterns = [
+      /^https:\/\/marketplace\.visualstudio\.com\/items\?itemName=(.+)/i,
+      /^https:\/\/marketplace\.visualstudio\.com\/items\/(.+)/i,
+      /^vscode:extension\/(.+)/i
+    ];
+
+    return marketplacePatterns.some(pattern => pattern.test(input));
+  }
+
+  /**
+   * Marketplace URLから拡張機能IDを抽出
+   */
+  extractExtensionIdFromUrl(url) {
+    // https://marketplace.visualstudio.com/items?itemName=ms-python.python
+    const itemNameMatch = url.match(/itemName=([^&]+)/i);
+    if (itemNameMatch) {
+      return decodeURIComponent(itemNameMatch[1]);
+    }
+
+    // https://marketplace.visualstudio.com/items/ms-python.python
+    const itemsMatch = url.match(/\/items\/([^/?]+)/i);
+    if (itemsMatch) {
+      return decodeURIComponent(itemsMatch[1]);
+    }
+
+    // vscode:extension/ms-python.python
+    const vscodeMatch = url.match(/vscode:extension\/(.+)/i);
+    if (vscodeMatch) {
+      return decodeURIComponent(vscodeMatch[1]);
+    }
+
+    return null;
+  }
 }
 
 export const migrator = new VSCodeToCursorMigrator();

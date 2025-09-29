@@ -112,4 +112,18 @@ program
     }
   });
 
+program
+  .command('install-extension <extensions...>')
+  .description('指定した拡張機能をVSIX経由でCursorにインストール')
+  .option('-f, --force', '既にインストール済みでも強制的に再インストール')
+  .action(async (extensions, options) => {
+    try {
+      console.log(chalk.blue.bold('📦 指定拡張機能のVSIXインストール'));
+      await migrator.installSpecificExtensions(extensions, options);
+    } catch (error) {
+      logger.error('拡張機能インストールエラー:', error);
+      process.exit(1);
+    }
+  });
+
 program.parse();

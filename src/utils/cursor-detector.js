@@ -38,12 +38,18 @@ export class CursorDetector {
    * 標準のcursorコマンドを試す
    */
   static tryStandardCommand() {
-    try {
-      execSync('cursor --version', { stdio: 'ignore' });
-      return 'cursor';
-    } catch {
-      return null;
+    const commands = ['cursor', 'cursor.cmd'];
+    
+    for (const cmd of commands) {
+      try {
+        execSync(`${cmd} --version`, { stdio: 'ignore' });
+        return cmd;
+      } catch {
+        continue;
+      }
     }
+    
+    return null;
   }
 
   /**
@@ -77,23 +83,28 @@ export class CursorDetector {
    * where コマンドで検索
    */
   static tryWhereCommand() {
-    try {
-      const output = execSync('where cursor', { 
-        encoding: 'utf8',
-        stdio: 'pipe'
-      });
-      
-      const paths = output.trim().split('\n').filter(p => p.length > 0);
-      for (const cursorPath of paths) {
-        try {
-          execSync(`"${cursorPath}" --version`, { stdio: 'ignore' });
-          return cursorPath.includes(' ') ? `"${cursorPath}"` : cursorPath;
-        } catch {
-          continue;
+    const commands = ['cursor', 'cursor.cmd'];
+    
+    for (const cmd of commands) {
+      try {
+        const output = execSync(`where ${cmd}`, { 
+          encoding: 'utf8',
+          stdio: 'pipe'
+        });
+        
+        const paths = output.trim().split('\n').filter(p => p.length > 0);
+        for (const cursorPath of paths) {
+          try {
+            execSync(`"${cursorPath}" --version`, { stdio: 'ignore' });
+            return cursorPath.includes(' ') ? `"${cursorPath}"` : cursorPath;
+          } catch {
+            continue;
+          }
         }
+      } catch {
+        // where コマンドが失敗
+        continue;
       }
-    } catch {
-      // where コマンドが失敗
     }
 
     return null;
