@@ -14,6 +14,7 @@
     "status": "node index.js status",
     "retry": "node index.js retry-failed",
     "install-vsix": "node index.js install-vsix",
+    "install-extension": "node index.js install-extension",
     "help": "node index.js --help",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
